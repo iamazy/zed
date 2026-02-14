@@ -836,7 +836,15 @@ impl LinuxClient for WaylandClient {
         };
         if state.mouse_focused_window.is_some() || state.keyboard_focused_window.is_some() {
             state.clipboard.set_primary(item);
-            let serial = state.serial_tracker.get(SerialKind::KeyPress);
+            // Wayland selection updates must be associated with a recent user input serial.
+            // Prefer keyboard-driven copy, but fall back to mouse-driven (context menu) copy.
+            let mut serial = state.serial_tracker.get(SerialKind::KeyPress);
+            if serial == 0 {
+                serial = state.serial_tracker.get(SerialKind::MousePress);
+            }
+            if serial == 0 {
+                serial = state.serial_tracker.get(SerialKind::MouseEnter);
+            }
             let data_source = primary_selection_manager.create_source(&state.globals.qh, ());
             for mime_type in TEXT_MIME_TYPES {
                 data_source.offer(mime_type.to_string());
@@ -856,7 +864,15 @@ impl LinuxClient for WaylandClient {
         };
         if state.mouse_focused_window.is_some() || state.keyboard_focused_window.is_some() {
             state.clipboard.set(item);
-            let serial = state.serial_tracker.get(SerialKind::KeyPress);
+            // Wayland selection updates must be associated with a recent user input serial.
+            // Prefer keyboard-driven copy, but fall back to mouse-driven (context menu) copy.
+            let mut serial = state.serial_tracker.get(SerialKind::KeyPress);
+            if serial == 0 {
+                serial = state.serial_tracker.get(SerialKind::MousePress);
+            }
+            if serial == 0 {
+                serial = state.serial_tracker.get(SerialKind::MouseEnter);
+            }
             let data_source = data_device_manager.create_data_source(&state.globals.qh, ());
             for mime_type in TEXT_MIME_TYPES {
                 data_source.offer(mime_type.to_string());
